@@ -50,12 +50,18 @@ else
 fi
 
 # 4. Range support. Without 206 here, Discord cannot seek and playback breaks.
-if curl -fsS -o /dev/null -D - --max-time 30 -H 'Range: bytes=0-1023' \
-     "${BASE}/media/instagram/${REEL}/0" 2>/dev/null | grep -qi '206 Partial Content'; then
+#    Match on the status code and the content-range header rather than the
+#    status line: HTTP/2 has no reason phrase, so "206 Partial Content" never
+#    appears over h2 even when the response is a correct 206.
+hdrs=$(mktemp)
+rcode=$(curl -sS -o /dev/null -D "$hdrs" --max-time 30 -H 'Range: bytes=0-1023' \
+  -w '%{http_code}' "${BASE}/media/instagram/${REEL}/0" 2>/dev/null)
+if [[ "$rcode" == "206" ]] && grep -qi '^content-range:' "$hdrs"; then
   ok "media proxy honours Range requests (206)"
 else
-  bad "media proxy did not return 206 — Discord will struggle to seek"
+  bad "media proxy returned ${rcode:-no status} without a content-range — Discord will struggle to seek"
 fi
+rm -f "$hdrs"
 
 # 5. Humans get redirected to the real post rather than the embed page.
 loc=$(curl -fsS -o /dev/null --max-time 15 -w '%{redirect_url}' \
