@@ -1,5 +1,6 @@
 import { TtlCache } from '../lib/cache.js';
 import { type Platform, type Post, type Resolver, ResolveError, type ResolveTarget } from '../types.js';
+import { instagramResolver } from './instagram.js';
 import { twitterResolver } from './twitter.js';
 
 const notImplemented = (platform: Platform): Resolver => ({
@@ -12,7 +13,7 @@ const notImplemented = (platform: Platform): Resolver => ({
 const resolvers: Record<Platform, Resolver> = {
   twitter: twitterResolver,
   reddit: notImplemented('reddit'),
-  instagram: notImplemented('instagram'),
+  instagram: instagramResolver,
 };
 
 const postCache = new TtlCache<Post>();

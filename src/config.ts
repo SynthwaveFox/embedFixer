@@ -6,6 +6,9 @@ export const config = {
   brandName: env.BRAND_NAME ?? 'snfx',
   cacheTtlMs: Number(env.CACHE_TTL_SECONDS ?? 1800) * 1000,
   outboundProxy: env.OUTBOUND_PROXY || undefined,
+  ytdlpPath: env.YTDLP_PATH || 'yt-dlp',
+  /** Netscape-format cookies.txt. Lifts Instagram's success rate a lot. */
+  ytdlpCookies: env.YTDLP_COOKIES || undefined,
 } as const;
 
 /** Absolute URL on our own origin. */

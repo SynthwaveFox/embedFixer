@@ -14,7 +14,15 @@
       "Bash(curl -s -o /dev/null -w \"status=%{http_code} location=%{redirect_url}\\\\n\" -H \"User-Agent: Mozilla/5.0 \\(Windows NT 10.0\\) Chrome/131\" \"http://localhost:3000/jack/status/20\")",
       "Bash(npx tsx *)",
       "Bash(git add *)",
-      "Bash(git -c user.name=soude -c user.email=soudert1@gmail.com commit -q -m ' *)"
+      "Bash(git -c user.name=soude -c user.email=soudert1@gmail.com commit -q -m ' *)",
+      "Bash(ffmpeg -version)",
+      "Bash(echo \"exit=$?\")",
+      "Bash(yt-dlp --dump-single-json --no-warnings --ignore-config --socket-timeout 10 \"https://www.instagram.com/reel/C1a2b3c4d5X/\")",
+      "Bash(netstat -ano)",
+      "Bash(taskkill //F //PID 24752)",
+      "Read(//tmp/**)",
+      "Bash(curl -s -w \"status=%{http_code}\\\\n\" -H \"User-Agent: Discordbot/2.0\" \"http://localhost:3000/reel/C1a2b3c4d5X\")",
+      "Bash(curl -s -o /dev/null -w \"status=%{http_code}\\\\n\" -H \"User-Agent: Discordbot/2.0\" \"http://localhost:3000/jack/status/20\")"
     ]
   }
 }
