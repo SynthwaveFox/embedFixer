@@ -7,6 +7,12 @@ export const config = {
   cacheTtlMs: Number(env.CACHE_TTL_SECONDS ?? 1800) * 1000,
   outboundProxy: env.OUTBOUND_PROXY || undefined,
   ytdlpPath: env.YTDLP_PATH || 'yt-dlp',
+  /**
+   * Cap on simultaneous yt-dlp processes. Each cache miss spawns one, and the
+   * endpoint is public, so without a ceiling a burst of unique links is a
+   * fork bomb with extra steps.
+   */
+  ytdlpConcurrency: Number(env.YTDLP_CONCURRENCY ?? 4),
   /** Netscape-format cookies.txt. Lifts Instagram's success rate a lot. */
   ytdlpCookies: env.YTDLP_COOKIES || undefined,
 } as const;

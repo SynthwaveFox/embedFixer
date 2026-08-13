@@ -98,12 +98,58 @@ curl -H "User-Agent: Discordbot/2.0" http://localhost:3000/jack/status/20
 npm test
 ```
 
-## Deploy notes
+## Deploy
 
-- Wildcard DNS (`*.embed.snfx.dev`) so the subdomain aliases resolve, behind
-  Cloudflare.
-- Instagram and Reddit block datacenter IPs aggressively. `OUTBOUND_PROXY`
-  routes platform fetches through a residential proxy; this matters more for
-  reliability than anything in the code.
-- Cache media hard. Discord fetches each unique URL roughly once and then
-  serves it from its own CDN, so bandwidth is dominated by cache misses.
+Canonical host is **`ig.snfx.dev`**.
+
+`instagram.snfx.dev`, `insta.snfx.dev` and `embed.snfx.dev/reel/CODE` all work
+too, but teach people the short one. Instagram's share sheet emits
+`https://www.instagram.com/reel/...`, so swapping only the TLD would produce
+`www.instagram.snfx.dev` — three levels deep, which Cloudflare's free Universal
+SSL (`snfx.dev` + `*.snfx.dev`) does not cover. `ig.snfx.dev` forces you to
+replace the whole host, so no stray `www` survives.
+
+### Running it
+
+```bash
+cp .env.example .env      # set PUBLIC_ORIGIN=https://ig.snfx.dev
+docker compose up -d --build
+```
+
+The app binds to `127.0.0.1:3000` only. Expose it with a Cloudflare Tunnel
+(`docker compose --profile tunnel up -d`, with `CLOUDFLARE_TUNNEL_TOKEN` set),
+pointing the public hostname at `http://embedfixer:3000`. That way the host
+needs no open inbound ports and no certificate handling.
+
+### The thing most likely to break: egress IP
+
+Instagram blocks datacenter IPs hard — it is why the existing public fixers are
+unreliable. Anonymous extraction is **verified working from a residential
+connection**; that result does not transfer to a VPS. If reels start failing
+after deploy with "returned nothing for that post", the IP is the first
+suspect, not the code. In rough order of effectiveness:
+
+1. Run the service on a residential connection behind a tunnel.
+2. Set `YTDLP_COOKIES` to a `cookies.txt` from a logged-in burner account.
+3. Route egress through a residential proxy via `OUTBOUND_PROXY`.
+
+### Keeping yt-dlp current
+
+Instagram changes often; a stale yt-dlp is the second most likely cause of
+sudden breakage. The image pins whatever was latest at build time, so rebuild
+periodically (`docker compose build --pull --no-cache embedfixer`) or add a
+scheduled `yt-dlp -U`.
+
+### Latency
+
+A cold resolve costs ~2.7s (one yt-dlp spawn); cached hits and cached failures
+are ~0.25s. Discord's unfurler will not wait forever, so watch cold-path timing
+if extraction ever slows down — that is the number that decides whether an
+embed renders or silently fails.
+
+### Abuse surface
+
+The endpoint is public. Two guards exist: a semaphore capping concurrent
+yt-dlp spawns (`YTDLP_CONCURRENCY`, default 4) and a 60s negative cache so a
+junk link cannot spawn a process per request. Neither is a rate limiter — if
+the host ever gets found and hammered, add one at the Cloudflare edge.

@@ -62,6 +62,31 @@ export class YtdlpError extends Error {
   }
 }
 
+let active = 0;
+const waiting: Array<() => void> = [];
+
+/**
+ * Semaphore around process spawning. The service is public and every cache
+ * miss forks a yt-dlp, so an unbounded spawn rate is the easiest way for a
+ * stranger to take the box down.
+ */
+async function withSlot<T>(fn: () => Promise<T>): Promise<T> {
+  if (active >= config.ytdlpConcurrency) {
+    await new Promise<void>((resolve) => waiting.push(resolve));
+  }
+  active++;
+  try {
+    return await fn();
+  } finally {
+    active--;
+    waiting.shift()?.();
+  }
+}
+
+export function ytdlpLoad() {
+  return { active, waiting: waiting.length };
+}
+
 /**
  * Ask yt-dlp to describe a URL without downloading anything.
  *
@@ -93,18 +118,20 @@ export async function ytdlpInfo(
   }
   args.push(url);
 
-  try {
-    const { stdout } = await execFileAsync(config.ytdlpPath, args, {
-      timeout: timeoutMs,
-      maxBuffer: 32 * 1024 * 1024,
-      windowsHide: true,
-    });
-    return JSON.parse(stdout) as YtdlpInfo;
-  } catch (err) {
-    const e = err as { stderr?: string; message?: string; killed?: boolean };
-    if (e.killed) throw new YtdlpError('yt-dlp timed out', e.stderr);
-    throw new YtdlpError(e.message ?? 'yt-dlp failed', e.stderr);
-  }
+  return withSlot(async () => {
+    try {
+      const { stdout } = await execFileAsync(config.ytdlpPath, args, {
+        timeout: timeoutMs,
+        maxBuffer: 32 * 1024 * 1024,
+        windowsHide: true,
+      });
+      return JSON.parse(stdout) as YtdlpInfo;
+    } catch (err) {
+      const e = err as { stderr?: string; message?: string; killed?: boolean };
+      if (e.killed) throw new YtdlpError('yt-dlp timed out', e.stderr);
+      throw new YtdlpError(e.message ?? 'yt-dlp failed', e.stderr);
+    }
+  });
 }
 
 /**

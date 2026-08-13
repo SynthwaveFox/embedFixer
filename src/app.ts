@@ -3,13 +3,14 @@ import { config } from './config.js';
 import { isCrawler } from './lib/bots.js';
 import { providerLine, publicMediaUrl, renderErrorPage, renderPostPage } from './lib/html.js';
 import { parseTarget } from './lib/parseUrl.js';
+import { ytdlpLoad } from './lib/ytdlp.js';
 import { cacheStats, resolvePost } from './platforms/index.js';
 import { mediaProxy } from './routes/media.js';
 import { ResolveError } from './types.js';
 
 export const app = new Hono();
 
-app.get('/health', (c) => c.json({ ok: true, ...cacheStats() }));
+app.get('/health', (c) => c.json({ ok: true, ...cacheStats(), ytdlp: ytdlpLoad() }));
 
 app.get('/media/:platform/:id/:index', mediaProxy);
 app.get('/media/:platform/:id/:index/:variant', mediaProxy);

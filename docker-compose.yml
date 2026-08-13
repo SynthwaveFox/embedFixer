@@ -1,0 +1,25 @@
+services:
+  embedfixer:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-https://ig.snfx.dev}
+      PORT: 3000
+    # Only bound to loopback: the tunnel (or a local reverse proxy) is the way
+    # in. Nothing about this service should face the internet directly.
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  # Terminates TLS at Cloudflare and dials out, so the host needs no open
+  # inbound ports and no certificate handling. Point the tunnel's public
+  # hostname at http://embedfixer:3000.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - embedfixer
+    profiles: ["tunnel"]

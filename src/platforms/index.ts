@@ -17,6 +17,15 @@ const resolvers: Record<Platform, Resolver> = {
 };
 
 const postCache = new TtlCache<Post>();
+
+/**
+ * Failures are cached too, briefly. Without this, a dead or bogus link spawns a
+ * fresh yt-dlp on every single request — so anyone can pin the spawn semaphore
+ * with a handful of junk URLs and starve real traffic. Kept short so a post
+ * that was merely rate-limited recovers quickly.
+ */
+const failureCache = new TtlCache<ResolveError>(60_000);
+
 /** Collapse concurrent requests for the same post into a single upstream call. */
 const inflight = new Map<string, Promise<Post>>();
 
@@ -25,6 +34,9 @@ export async function resolvePost(target: ResolveTarget): Promise<Post> {
 
   const cached = postCache.get(key);
   if (cached) return cached;
+
+  const failed = failureCache.get(key);
+  if (failed) throw failed;
 
   const pending = inflight.get(key);
   if (pending) return pending;
@@ -35,6 +47,12 @@ export async function resolvePost(target: ResolveTarget): Promise<Post> {
       postCache.set(key, post);
       return post;
     })
+    .catch((err: unknown) => {
+      // Only remember failures we understand. An unexpected crash might be
+      // transient and local to us, so it should not stick to the post.
+      if (err instanceof ResolveError) failureCache.set(key, err);
+      throw err;
+    })
     .finally(() => {
       inflight.delete(key);
     });
@@ -44,5 +62,5 @@ export async function resolvePost(target: ResolveTarget): Promise<Post> {
 }
 
 export function cacheStats() {
-  return { posts: postCache.size, inflight: inflight.size };
+  return { posts: postCache.size, failures: failureCache.size, inflight: inflight.size };
 }
