@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm --version)",
+      "Bash(docker --version)",
+      "Bash(git --version)",
+      "Bash(git init *)",
+      "Bash(node -e \"console.log\\('ok'\\)\")",
+      "Bash(npm install *)",
+      "Bash(npx tsc *)",
+      "Bash(PORT=3000 PUBLIC_ORIGIN=http://localhost:3000 npx tsx src/index.ts)",
+      "Bash(curl -s http://localhost:3000/health)",
+      "Bash(curl -s -H \"User-Agent: Mozilla/5.0 \\(compatible; Discordbot/2.0; +https://discordapp.com\\)\" \"http://localhost:3000/jack/status/20\")",
+      "Bash(curl -s -o /dev/null -w \"status=%{http_code} location=%{redirect_url}\\\\n\" -H \"User-Agent: Mozilla/5.0 \\(Windows NT 10.0\\) Chrome/131\" \"http://localhost:3000/jack/status/20\")",
+      "Bash(npx tsx *)",
+      "Bash(git add *)",
+      "Bash(git -c user.name=soude -c user.email=soudert1@gmail.com commit -q -m ' *)"
+    ]
+  }
+}
