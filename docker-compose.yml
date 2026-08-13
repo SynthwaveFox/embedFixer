@@ -1,6 +1,9 @@
 services:
   embedfixer:
     build: .
+    # Pinned name rather than the directory-derived default, so the update
+    # script can tag a known-good image and roll back to it by name.
+    image: embedfixer:latest
     restart: unless-stopped
     env_file: .env
     environment:
