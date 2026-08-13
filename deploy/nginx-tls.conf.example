@@ -1,0 +1,64 @@
+# nginx site for ig.snfx.dev — TLS, reusing an existing wildcard certificate.
+#
+# This is the variant to use when a *.snfx.dev certificate already exists on
+# the box (e.g. issued for another service). No certbot run is needed: a
+# wildcard already covers ig.snfx.dev, and issuing a second certificate for a
+# name the first one already carries just adds another thing to renew.
+#
+#   cp deploy/nginx-tls.conf.example /etc/nginx/sites-available/ig.snfx.dev
+#   ln -s /etc/nginx/sites-available/ig.snfx.dev /etc/nginx/sites-enabled/
+#   nginx -t && systemctl reload nginx
+#
+# If another server block on this host already claims *.snfx.dev, this one
+# still wins: nginx prefers an exact server_name over a leading wildcard,
+# independent of file order.
+#
+# NOTE: `listen 443 ssl http2;` is the correct form for nginx < 1.25.1.
+# The newer `http2 on;` directive fails `nginx -t` on nginx 1.24.
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ig.snfx.dev instagram.snfx.dev insta.snfx.dev;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name ig.snfx.dev instagram.snfx.dev insta.snfx.dev;
+
+    ssl_certificate     /etc/letsencrypt/live/snfx.dev/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/snfx.dev/privkey.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_session_cache   shared:SSL:10m;
+
+    location / {
+        # Match the host port to APP_PORT in .env.
+        proxy_pass http://127.0.0.1:3001;
+        proxy_http_version 1.1;
+
+        # (1) REQUIRED. The app reads Host to decide which platform a link
+        # belongs to. Drop it and every request arrives claiming to be local.
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # (2) REQUIRED for video. With buffering on, nginx tries to swallow
+        # the entire 30MB+ MP4 before sending Discord a byte, spooling it to
+        # disk on the way through.
+        proxy_buffering          off;
+        proxy_request_buffering  off;
+        proxy_max_temp_file_size 0;
+
+        # (3) A cold resolve shells out to yt-dlp; the app's own ceiling is
+        # 20s. Too tight here and nginx returns 504 on posts that would work.
+        proxy_connect_timeout 10s;
+        proxy_read_timeout    60s;
+        proxy_send_timeout    60s;
+
+        # (4) Range must pass through untouched — that is how Discord seeks.
+        #     Do NOT add: proxy_set_header Range "";
+    }
+}
