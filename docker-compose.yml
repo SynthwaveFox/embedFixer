@@ -6,10 +6,12 @@ services:
     environment:
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-https://ig.snfx.dev}
       PORT: 3000
-    # Only bound to loopback: the tunnel (or a local reverse proxy) is the way
-    # in. Nothing about this service should face the internet directly.
+    # Only bound to loopback: the reverse proxy (or tunnel) is the way in.
+    # Nothing about this service should face the internet directly.
+    # APP_PORT only changes the host side, so it can dodge a port already
+    # taken by another container without touching the app.
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
 
   # Terminates TLS at Cloudflare and dials out, so the host needs no open
   # inbound ports and no certificate handling. Point the tunnel's public
