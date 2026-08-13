@@ -104,7 +104,11 @@ export const instagramResolver: Resolver = {
       throw new ResolveError('No media found on that post', 404);
     }
 
-    const handle = info.uploader ?? info.uploader_id ?? info.channel ?? 'instagram';
+    // On Instagram yt-dlp reports the @username as `channel` and the display
+    // name as `uploader` — the reverse of what the field names suggest.
+    // `uploader_id` is a numeric account id and is never the handle.
+    const handle = info.channel ?? info.uploader ?? 'instagram';
+    const displayName = info.uploader ?? info.channel ?? handle;
 
     return {
       platform: 'instagram',
@@ -112,7 +116,7 @@ export const instagramResolver: Resolver = {
       canonicalUrl: info.webpage_url ?? canonicalUrl,
       text: captionOf(info),
       author: {
-        name: info.channel ?? info.uploader ?? handle,
+        name: displayName,
         handle,
         url: info.uploader_url ?? `https://www.instagram.com/${handle}/`,
       },

@@ -12,6 +12,7 @@ export const app = new Hono();
 app.get('/health', (c) => c.json({ ok: true, ...cacheStats() }));
 
 app.get('/media/:platform/:id/:index', mediaProxy);
+app.get('/media/:platform/:id/:index/:variant', mediaProxy);
 
 /**
  * oEmbed document. Discord uses it for the small grey provider line and the

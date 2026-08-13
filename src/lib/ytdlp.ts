@@ -42,8 +42,18 @@ export interface YtdlpInfo {
   timestamp?: number;
   age_limit?: number;
   formats?: YtdlpFormat[];
+  /** Populated when a -f selector is passed: the format yt-dlp actually chose. */
+  requested_downloads?: YtdlpFormat[];
   entries?: YtdlpInfo[];
 }
+
+/**
+ * Prefer a single progressive file that already carries audio, H.264 first.
+ * Instagram also publishes VP9 DASH renditions with the audio split into a
+ * separate track; those are useless to us since we hand Discord one URL and
+ * do no muxing on this path.
+ */
+export const PROGRESSIVE_MP4 = 'b[ext=mp4][vcodec^=avc1]/b[ext=mp4]/b';
 
 export class YtdlpError extends Error {
   constructor(message: string, readonly stderr?: string) {
@@ -59,7 +69,10 @@ export class YtdlpError extends Error {
  * maintained against Instagram's changes, which a hand-rolled scraper is not.
  * The cost is a process spawn per cache miss, which the post cache absorbs.
  */
-export async function ytdlpInfo(url: string, timeoutMs = 20000): Promise<YtdlpInfo> {
+export async function ytdlpInfo(
+  url: string,
+  { timeoutMs = 20000, format = PROGRESSIVE_MP4 }: { timeoutMs?: number; format?: string } = {},
+): Promise<YtdlpInfo> {
   const args = [
     '--dump-single-json',
     '--no-warnings',
@@ -68,6 +81,8 @@ export async function ytdlpInfo(url: string, timeoutMs = 20000): Promise<YtdlpIn
     '--no-playlist-reverse',
     '--socket-timeout',
     '10',
+    '-f',
+    format,
   ];
 
   if (config.ytdlpCookies) {
@@ -93,18 +108,23 @@ export async function ytdlpInfo(url: string, timeoutMs = 20000): Promise<YtdlpIn
 }
 
 /**
- * Best progressive MP4 that already carries audio. Discord cannot play a
- * video-only stream, and we are not muxing on the Instagram path, so formats
- * missing an audio codec are unusable no matter how high their resolution.
+ * The playable file for an entry.
+ *
+ * Trust yt-dlp's own selection first. Instagram lists its progressive MP4s with
+ * no codec metadata at all (format ids "1", "2", "3" with vcodec/acodec
+ * undefined) while every codec-tagged format is a video-only DASH rendition —
+ * so filtering on codec fields discards the only usable files. yt-dlp's
+ * selector knows better; ours only runs when no -f was applied.
  */
 export function bestProgressiveMp4(info: YtdlpInfo): YtdlpFormat | undefined {
+  const chosen = info.requested_downloads?.[0];
+  if (chosen?.url) return chosen;
+
   const formats = info.formats ?? [];
   const usable = formats.filter(
     (f) =>
       f.url &&
-      f.vcodec &&
       f.vcodec !== 'none' &&
-      f.acodec &&
       f.acodec !== 'none' &&
       (f.ext === 'mp4' || f.protocol === 'https') &&
       f.protocol !== 'm3u8' &&

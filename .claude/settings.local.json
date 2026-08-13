@@ -22,7 +22,13 @@
       "Bash(taskkill //F //PID 24752)",
       "Read(//tmp/**)",
       "Bash(curl -s -w \"status=%{http_code}\\\\n\" -H \"User-Agent: Discordbot/2.0\" \"http://localhost:3000/reel/C1a2b3c4d5X\")",
-      "Bash(curl -s -o /dev/null -w \"status=%{http_code}\\\\n\" -H \"User-Agent: Discordbot/2.0\" \"http://localhost:3000/jack/status/20\")"
+      "Bash(curl -s -o /dev/null -w \"status=%{http_code}\\\\n\" -H \"User-Agent: Discordbot/2.0\" \"http://localhost:3000/jack/status/20\")",
+      "Bash(curl -s -H \"User-Agent: Discordbot/2.0\" \"http://localhost:3000/TheBredFactory_/status/2087645300479639733?s=20\")",
+      "Bash(yt-dlp --dump-single-json --no-warnings --ignore-config --socket-timeout 10 \"https://www.instagram.com/reel/DZNbpe_uYnd/\")",
+      "Bash(yt-dlp --dump-single-json --no-warnings --ignore-config \"https://www.instagram.com/reel/DZNbpe_uYnd/\")",
+      "Bash(node -e ' *)",
+      "Bash(yt-dlp --dump-single-json --no-warnings --ignore-config --socket-timeout 10 \"https://x.com/TheBredFactory_/status/2087645300479639733\")",
+      "Bash(yt-dlp -f \"b[ext=mp4]/b\" --no-warnings --ignore-config --print \"%\\(format_id\\)s | %\\(vcodec\\)s | %\\(acodec\\)s | %\\(width\\)sx%\\(height\\)s | %\\(duration\\)s\" --print \"%\\(url\\)s\" \"https://www.instagram.com/reel/DZNbpe_uYnd/\")"
     ]
   }
 }

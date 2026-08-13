@@ -18,12 +18,20 @@ export async function mediaProxy(c: Context) {
     return c.text('Unknown platform', 404);
   }
 
+  const wantsThumb = c.req.param('variant') === 'thumb';
+
   let upstreamUrl: string;
   try {
     const post = await resolvePost({ platform, id, params: {}, canonicalUrl: '' });
     const media = post.media[index];
     if (!media) return c.text('No such media', 404);
-    upstreamUrl = media.url;
+    if (wantsThumb) {
+      const thumb = media.kind === 'photo' ? media.url : media.thumbnailUrl;
+      if (!thumb) return c.text('No thumbnail', 404);
+      upstreamUrl = thumb;
+    } else {
+      upstreamUrl = media.url;
+    }
   } catch {
     return c.text('Could not resolve media', 502);
   }

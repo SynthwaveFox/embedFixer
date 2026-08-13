@@ -57,6 +57,18 @@ export function publicMediaUrl(m: Media, post: Post, index: number): string {
   return selfUrl(`/media/${post.platform}/${encodeURIComponent(post.id)}/${index}`);
 }
 
+/**
+ * Poster frame. Instagram's CDN Referer-checks thumbnails just like it does
+ * video, so a raw thumbnail URL handed to Discord comes back 403 and the embed
+ * loses its preview image — route it through the proxy alongside the video.
+ */
+export function publicThumbUrl(m: Media, post: Post, index: number): string | undefined {
+  if (m.kind === 'photo') return undefined;
+  if (!m.thumbnailUrl) return undefined;
+  if (!m.needsProxy) return m.thumbnailUrl;
+  return selfUrl(`/media/${post.platform}/${encodeURIComponent(post.id)}/${index}/thumb`);
+}
+
 export interface RenderOptions {
   /** Where a human should be sent. */
   redirectTo: string;
@@ -94,7 +106,7 @@ export function renderPostPage(post: Post, opts: RenderOptions): string {
 
   if (video) {
     const src = publicMediaUrl(video, post, post.media.indexOf(video));
-    const poster = video.thumbnailUrl;
+    const poster = publicThumbUrl(video, post, post.media.indexOf(video));
     tags.push(
       meta('property', 'og:type', 'video.other'),
       meta('property', 'og:video', src),

@@ -31,9 +31,30 @@ with Reddit.
 
 | Platform | State | Notes |
 | --- | --- | --- |
-| Twitter / X | **working** | Syndication API, no auth. `video.twimg.com` URLs are unsigned and hotlinkable, so we cost no bandwidth. |
+| Instagram | **working** | Reels verified end to end, anonymously, no cookies. yt-dlp is the extractor. |
+| Twitter / X | **partial** | Text and metadata verified. Video path unproven; some posts are tombstoned (see below). |
 | Reddit | not implemented | Needs ffmpeg: Reddit serves video and audio as separate DASH files that must be muxed. |
-| Instagram | not implemented | Anonymous scrape with a yt-dlp fallback; CDN URLs are signed so bytes must be proxied. |
+
+### Instagram notes
+
+Format selection is delegated to yt-dlp (`-f b[ext=mp4][vcodec^=avc1]/b[ext=mp4]/b`).
+Do not filter formats by codec metadata by hand: Instagram lists its usable
+progressive MP4s as format ids `1`/`2`/`3` with **no codec fields at all**, while
+every codec-tagged format is a video-only VP9 DASH rendition with the audio
+split out. Filtering on `acodec !== 'none'` therefore discards exactly the
+files that work. The selected format verifies as H.264 + AAC.
+
+All Instagram bytes — video *and* thumbnails — go through `/media`. The CDN
+Referer-checks both and the URLs expire within hours, so anything handed to
+Discord directly would 403 or die overnight.
+
+### Twitter/X notes
+
+The syndication API returns `TweetTombstone` with an empty reason for some
+posts (age-restricted and similar). The `api.twitter.com` guest-token
+activation endpoint is dead (404), and the GraphQL endpoint tombstones the same
+posts, so there is currently no anonymous fallback for that class. Cookies are
+the likely fix.
 
 ## Layout
 
